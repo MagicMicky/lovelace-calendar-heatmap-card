@@ -167,6 +167,70 @@ export function buildWeeksArray(startDate) {
 }
 
 /**
+ * Build a weeks array covering a whole calendar year (January pinned to the
+ * left, December to the right).
+ *
+ * Days belonging to the neighbouring years (in the first and last partial
+ * weeks) are null placeholders, so the grid keeps its alignment. Days of the
+ * year that are still in the future are included as real dates; it is up to
+ * the renderer to style them as upcoming.
+ *
+ * @param {number} year - Calendar year to build (defaults to the current year)
+ * @param {string} startDayOfWeek - Day to start the week on ('monday' or 'sunday')
+ * @returns {Array} Array of weeks, each containing 7 Date|null entries
+ */
+export function buildYearWeeksArray(
+  year = new Date().getFullYear(),
+  startDayOfWeek = 'monday',
+) {
+  const firstDay = new Date(year, 0, 1);
+  const lastDay = new Date(year, 11, 31);
+
+  // Step back to the first day of the week containing January 1st
+  const cursor = new Date(firstDay);
+  const dayOfWeek = cursor.getDay();
+  const offset =
+    startDayOfWeek === 'monday'
+      ? dayOfWeek === 0
+        ? 6
+        : dayOfWeek - 1
+      : dayOfWeek;
+  cursor.setDate(cursor.getDate() - offset);
+
+  const weeks = [];
+  while (cursor <= lastDay) {
+    const week = [];
+    for (let d = 0; d < 7; d++) {
+      week.push(cursor.getFullYear() === year ? new Date(cursor) : null);
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+
+  return weeks;
+}
+
+/**
+ * Number of days of the given year that have started, up to and including
+ * today. Returns 0 for future years and the full year length for past years.
+ * @param {number} year - Calendar year
+ * @param {Date} now - Reference date (defaults to now)
+ * @returns {number} Elapsed days in the year
+ */
+export function getElapsedDaysInYear(
+  year = new Date().getFullYear(),
+  now = new Date(),
+) {
+  const start = new Date(year, 0, 1);
+  const end = new Date(year, 11, 31);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (today < start) return 0;
+  const last = today > end ? end : today;
+  // Math.round absorbs the hour gained/lost across DST changes
+  return Math.round((last - start) / 86400000) + 1;
+}
+
+/**
  * Group weeks by month for the month header
  * @param {Array} weeks - Array of weeks
  * @returns {Array} Array of month groups with month, monthName, and count properties
