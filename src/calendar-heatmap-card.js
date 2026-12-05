@@ -14,6 +14,8 @@ import {
 import {
   getHeatmapStartDate,
   buildWeeksArray,
+  buildYearWeeksArray,
+  getElapsedDaysInYear,
   groupWeeksByMonth,
   calculateMaxWeeks,
 } from './utils/date-utils.js';
@@ -160,6 +162,11 @@ class CalendarHeatmapCard extends LitElement {
         flex-direction: column;
         height: 100%;
         box-sizing: border-box;
+      }
+
+      /* A full year may be wider than the card: scroll instead of clipping */
+      .heatmap-container.year-view {
+        overflow-x: auto;
       }
 
       .detail-view-container {
@@ -586,11 +593,11 @@ class CalendarHeatmapCard extends LitElement {
       // Calculate max weeks based on container width
       const maxWeeks = this._calculateMaxWeeks();
 
-      // Get history data for the entity
-      const startDate = getHeatmapStartDate(
-        maxWeeks,
-        this._config.start_day_of_week,
-      );
+      // Get history data for the entity. In year view the range always starts
+      // on January 1st of the current year.
+      const startDate = this._config.year_view
+        ? new Date(new Date().getFullYear(), 0, 1)
+        : getHeatmapStartDate(maxWeeks, this._config.start_day_of_week);
       const endDate = new Date(); // Current time
 
       // Fetch history with proper date validation
@@ -634,8 +641,11 @@ class CalendarHeatmapCard extends LitElement {
             this._dailyTotals,
             this._config.binary_on_state,
           );
-          // Calculate total days in the displayed range
-          const totalDays = maxWeeks * 7;
+          // Calculate total days in the displayed range (only the days of
+          // the year that have already started count in year view)
+          const totalDays = this._config.year_view
+            ? getElapsedDaysInYear()
+            : maxWeeks * 7;
           this._binaryStats = calculateBinaryStats(
             this._binaryTotals,
             totalDays,
@@ -692,7 +702,7 @@ class CalendarHeatmapCard extends LitElement {
     if (this._selectedDate === date) {
       // Deselect if already selected
       this._selectedDate = null;
-    } else if(this._config.show_detail_view) {
+    } else if (this._config.show_detail_view) {
       // Select the new date
       this._selectedDate = date;
     }
@@ -786,16 +796,22 @@ class CalendarHeatmapCard extends LitElement {
     // Calculate max weeks based on container width
     const maxWeeks = this._calculateMaxWeeks();
 
-    // Build calendar data
-    const startDate = getHeatmapStartDate(
-      maxWeeks,
-      this._config.start_day_of_week,
-    );
-    const weeks = buildWeeksArray(startDate);
-
-    // Calculate visible weeks based on available space
-    // Ensure the current week is always visible by taking the most recent weeks
-    const visibleWeeks = weeks.slice(-maxWeeks);
+    // Build calendar data. Year view always shows the whole current year
+    // (January to December); otherwise show as many recent weeks as fit,
+    // making sure the current week is always visible.
+    let visibleWeeks;
+    if (this._config.year_view) {
+      visibleWeeks = buildYearWeeksArray(
+        new Date().getFullYear(),
+        this._config.start_day_of_week,
+      );
+    } else {
+      const startDate = getHeatmapStartDate(
+        maxWeeks,
+        this._config.start_day_of_week,
+      );
+      visibleWeeks = buildWeeksArray(startDate).slice(-maxWeeks);
+    }
 
     const monthGroups = groupWeeksByMonth(visibleWeeks);
 
@@ -815,16 +831,16 @@ class CalendarHeatmapCard extends LitElement {
     // Right Panel: Detail View
     const detailView = this._config.show_detail_view
       ? html`<div class="detail-view-container">
-        <detail-view
-          .selectedDate=${this._selectedDate}
-          .dayData=${dayData}
-          .summaryData=${summaryData}
-          .showSummary=${!this._selectedDate}
-          .binaryMode=${this._config.binary_mode || false}
-          .binaryStats=${this._binaryStats}
-          .maxGamesToShow=${this._config.show_title === false ? 3 : 4}
-        ></detail-view>
-      </div>`
+          <detail-view
+            .selectedDate=${this._selectedDate}
+            .dayData=${dayData}
+            .summaryData=${summaryData}
+            .showSummary=${!this._selectedDate}
+            .binaryMode=${this._config.binary_mode || false}
+            .binaryStats=${this._binaryStats}
+            .maxGamesToShow=${this._config.show_title === false ? 3 : 4}
+          ></detail-view>
+        </div>`
       : html``;
 
     const cardHeader = this._config.show_title
@@ -838,7 +854,11 @@ class CalendarHeatmapCard extends LitElement {
         ${loadingIndicator}
         <div class="card-content ${this._isLoading ? 'loading' : ''}">
           <!-- Left Panel: Heatmap Container -->
-          <div class="heatmap-container">
+          <div
+            class="heatmap-container ${this._config.year_view
+              ? 'year-view'
+              : ''}"
+          >
             ${cardHeader}
 
             <!-- Month Header -->

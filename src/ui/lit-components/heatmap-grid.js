@@ -97,6 +97,16 @@ export class HeatmapGrid extends LitElement {
         pointer-events: none;
       }
 
+      /* Days of the year that haven't happened yet (year view) */
+      .future-cell {
+        width: ${cellWidth}px;
+        height: ${cellWidth}px;
+        margin-bottom: ${cellMargin}px;
+        border-radius: 2px;
+        box-sizing: border-box;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+      }
+
       .empty-cell {
         width: ${cellWidth}px;
         height: ${cellWidth}px;
@@ -349,8 +359,23 @@ export class HeatmapGrid extends LitElement {
     return html`<div class="empty-cell"></div>`;
   }
 
+  /**
+   * Render a day that hasn't happened yet (only used by the year view)
+   * @param {Date} date - Date object
+   * @returns {TemplateResult} Lit-html template result
+   * @private
+   */
+  _renderFutureCell(date) {
+    return html`<div
+      class="future-cell"
+      style="background-color: ${getNoDataColorWithOpacity(0.07)};"
+      title="${date.toLocaleDateString()}"
+    ></div>`;
+  }
+
   render() {
     const { weekColWidth } = CELL_DIMENSIONS;
+    const todayKey = toLocalDateKey(new Date());
 
     return html`
       <div
@@ -363,7 +388,11 @@ export class HeatmapGrid extends LitElement {
               ${Array(7)
                 .fill(0)
                 .map((_, dayIndex) => {
-                  if (dayIndex < week.length && week[dayIndex] !== null) {
+                  const day = dayIndex < week.length ? week[dayIndex] : null;
+                  if (day && toLocalDateKey(day) > todayKey) {
+                    return this._renderFutureCell(day);
+                  }
+                  if (day) {
                     return this._renderDayCell(
                       week[dayIndex],
                       weekIndex,

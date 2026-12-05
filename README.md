@@ -77,6 +77,7 @@ title: My Gaming Activity
 | `binary_color`      | string  | "#4CAF50"                          | Color for active days in binary mode                                          |
 | `show_detail_view`  | boolean | true                               | Enable the detail view                                                        |
 | `show_title`        | boolean | true                               | Show the card title (set false to hide it)                                    |
+| `year_view`         | boolean | false                              | Show the whole current year, January to December. Upcoming days are dimmed    |
 
 ### Example Configurations
 
@@ -104,6 +105,18 @@ In binary mode:
 - The detail panel shows "X / Y days (Z% active)" instead of duration
 - Clicking a day shows "Active" or "No activity" with a list of states that occurred
 - To avoid automatic modification of the color intensity, set `binary_color` to one of Home Assistant's built in `var()` colors, such as `var(--green-color)`
+
+#### Year View
+Pin January to the left and show the whole current year. Days that haven't happened yet are dimmed. If the card is too narrow for 53 weeks, the heatmap scrolls horizontally.
+
+```yaml
+type: custom:calendar-heatmap-card
+entity: input_boolean.gym_tracker
+title: Gym 2026
+binary_mode: true
+year_view: true
+show_detail_view: false
+```
 
 ## Theming
 
