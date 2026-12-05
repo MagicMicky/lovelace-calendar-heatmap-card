@@ -1,3 +1,15 @@
+# [3.7.0](https://github.com/MagicMicky/lovelace-calendar-heatmap-card/compare/v3.6.0...v3.7.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* use bare filename in hacs.json so HACS finds the release asset ([12dca4c](https://github.com/MagicMicky/lovelace-calendar-heatmap-card/commit/12dca4c34c1a22b6e664900e86cedd0aa17abded)), closes [#23](https://github.com/MagicMicky/lovelace-calendar-heatmap-card/issues/23)
+
+
+### Features
+
+* add year_view option to show the whole current year ([ede697d](https://github.com/MagicMicky/lovelace-calendar-heatmap-card/commit/ede697d51b4c0fcd35f58a41b1926390d399116b)), closes [#21](https://github.com/MagicMicky/lovelace-calendar-heatmap-card/issues/21)
+
 # [3.6.0](https://github.com/MagicMicky/lovelace-calendar-heatmap-card/compare/v3.5.0...v3.6.0) (2026-09-05)
 
 
